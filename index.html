@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>푸린의 숲속 미로</title>
+<style>
+  :root{--leaf:#3f8f4a;--leaf-d:#2c6e38;--cream:#fff8e6;--wood:#8a5a3b;--ink:#35402f}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);
+    background:linear-gradient(#bfe6f5 0,#e4f5d8 38%,#b9e19b 100%) fixed;
+    display:flex;flex-direction:column;align-items:center;padding:12px 12px 28px;gap:10px;
+    user-select:none;-webkit-user-select:none;overflow-x:hidden}
+  h1{margin:4px 0 0;font-size:1.5rem;color:var(--leaf-d);text-shadow:0 2px 0 #fff}
+  .hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .chip{background:var(--cream);border:2px solid #d9c7a0;border-radius:999px;padding:5px 14px;font-weight:700;font-size:.95rem;box-shadow:0 2px 0 #d9c7a0}
+  .wrap{position:relative;border-radius:18px;border:6px solid var(--wood);box-shadow:0 6px 0 #6b4429,0 12px 24px rgba(0,0,0,.18);background:#8fcf7a;line-height:0}
+  canvas{display:block;border-radius:10px;touch-action:none}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;padding:9px 16px;color:#fff;background:var(--leaf);box-shadow:0 3px 0 var(--leaf-d)}
+  button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--leaf-d)}
+  button.alt{background:#e29a4a;box-shadow:0 3px 0 #b87630}
+  .dpad{display:none;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,58px);gap:6px}
+  .dpad button{padding:0;font-size:1.4rem;border-radius:16px}
+  .dpad .u{grid-column:2}.dpad .l{grid-column:1;grid-row:2}.dpad .d{grid-column:2;grid-row:2}.dpad .r{grid-column:3;grid-row:2}
+  @media (pointer:coarse){.dpad{display:grid}}
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,248,230,.82);border-radius:10px;line-height:1.4;padding:12px}
+  .overlay.show{display:flex}
+  .panel{background:#fff;border:3px solid #d9c7a0;border-radius:18px;padding:16px 18px;text-align:center;max-width:300px;width:100%;box-shadow:0 6px 0 #d9c7a0}
+  .panel h2{margin:0 0 4px;color:var(--leaf-d)}
+  .panel p{margin:4px 0 10px}
+  .panel input{font:inherit;width:100%;padding:8px 10px;border-radius:10px;border:2px solid #d9c7a0;margin-bottom:8px;text-align:center}
+  .panel .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  ol.rank{margin:8px 0 0;padding:0;list-style:none;text-align:left;font-size:.9rem;max-height:150px;overflow:auto}
+  ol.rank li{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-bottom:1px dashed #e6dbbd}
+  .hint{font-size:.85rem;opacity:.75;text-align:center}
+</style>
+</head>
+<body>
+  <h1>🌿 푸린의 숲속 미로</h1>
+  <div class="hud">
+    <div class="chip">단계 <span id="lv">1</span></div>
+    <div class="chip">⏱ <span id="tm">0.0</span>초</div>
+    <div class="chip">👣 <span id="mv">0</span>걸음</div>
+  </div>
+  <div class="wrap" id="wrap">
+    <canvas id="c"></canvas>
+    <div class="overlay show" id="start">
+      <div class="panel">
+        <h2>푸린을 출구로!</h2>
+        <p>방향키 / WASD / 화면 스와이프로 움직여요.<br>덤불을 지나 🚪 나무 문까지 가면 클리어!</p>
+        <div class="row"><button id="go">시작하기</button><button class="alt" id="rk0">🏆 순위</button></div>
+      </div>
+    </div>
+    <div class="overlay" id="win">
+      <div class="panel">
+        <h2>🎉 탈출 성공!</h2>
+        <p id="wintxt"></p>
+        <input id="nick" maxlength="12" placeholder="이름 (최대 12자)">
+        <div class="row"><button id="save">기록 저장</button><button id="next">다음 단계 ▶</button></div>
+        <div id="savemsg" class="hint"></div>
+      </div>
+    </div>
+    <div class="overlay" id="board">
+      <div class="panel">
+        <h2>🏆 순위</h2>
+        <div class="hint" id="src"></div>
+        <ol class="rank" id="rank"></ol>
+        <div class="row" style="margin-top:10px"><button id="closeb">닫기</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="dpad">
+    <button class="u" data-d="0,-1">▲</button><button class="l" data-d="-1,0">◀</button>
+    <button class="d" data-d="0,1">▼</button><button class="r" data-d="1,0">▶</button>
+  </div>
+  <div class="btns">
+    <button class="alt" id="regen">🔄 새 미로</button>
+    <button id="rk">🏆 순위</button>
+  </div>
+  <div class="hint">단계가 올라갈수록 미로가 커져요</div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $('c'), ctx = cv.getContext('2d');
+  let level = 1, G, grid, tile, size, bg, dpr = 1;
+  let p, anim = null, dir = 1, held = [], moves = 0;
+  let runStart = 0, runTime = 0, levelStart = 0, levelTime = 0, playing = false, won = false;
+
+  // ---------- maze ----------
+  function gen(n) {
+    G = 2 * n + 1;
+    grid = Array.from({length: G}, () => Array(G).fill(1));
+    const st = [[1, 1]]; grid[1][1] = 0;
+    while (st.length) {
+      const [x, y] = st[st.length - 1];
+      const nb = [[2,0],[-2,0],[0,2],[0,-2]].map(([a,b]) => [x+a,y+b,a/2,b/2])
+        .filter(([a,b]) => a > 0 && b > 0 && a < G && b < G && grid[b][a]);
+      if (!nb.length) { st.pop(); continue; }
+      const [a,b,hx,hy] = nb[Math.random() * nb.length | 0];
+      grid[y+hy][x+hx] = 0; grid[b][a] = 0; st.push([a,b]);
+    }
+    // 몇 개의 샛길을 열어 단조로움 줄이기
+    for (let i = 0; i < n; i++) {
+      const x = 1 + (Math.random() * (G - 2) | 0), y = 1 + (Math.random() * (G - 2) | 0);
+      if (grid[y][x] && ((grid[y][x-1] === 0 && grid[y][x+1] === 0) !== (grid[y-1][x] === 0 && grid[y+1][x] === 0))) grid[y][x] = 0;
+    }
+  }
+
+  function seeded(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+  // ---------- layout ----------
+  function fit() {
+    const avail = Math.min(window.innerWidth - 36, window.innerHeight - 250, 640);
+    size = Math.max(240, avail);
+    tile = Math.floor(size / G); size = tile * G;
+    dpr = window.devicePixelRatio || 1;
+    cv.width = size * dpr; cv.height = size * dpr;
+    cv.style.width = size + 'px'; cv.style.height = size + 'px';
+    buildBg();
+  }
+
+  // ---------- static background ----------
+  function buildBg() {
+    bg = document.createElement('canvas'); bg.width = size * dpr; bg.height = size * dpr;
+    const g = bg.getContext('2d'); g.scale(dpr, dpr);
+    const r = seeded(level * 977 + G);
+    g.fillStyle = '#8fcf7a'; g.fillRect(0, 0, size, size);
+    for (let i = 0; i < size * size / 220; i++) { // 잔디 결
+      g.fillStyle = r() < .5 ? '#7dc269' : '#a3da8c';
+      g.fillRect(r() * size, r() * size, 2 + r() * 3, 1 + r() * 2);
+    }
+    // 길
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (!grid[y][x]) {
+      const X = x * tile, Y = y * tile, m = tile * .06;
+      g.fillStyle = '#ecd9a6'; rr(g, X - 1, Y - 1, tile + 2, tile + 2, 0); g.fill();
+      g.fillStyle = (x + y) % 2 ? '#f2e2b4' : '#e9d59e';
+      rr(g, X + m, Y + m, tile - 2 * m, tile - 2 * m, tile * .2); g.fill();
+      if (r() < .18) { g.fillStyle = '#cdb98a'; g.beginPath(); g.ellipse(X + r() * tile, Y + r() * tile, tile * .06, tile * .04, 0, 0, 7); g.fill(); }
+    }
+    // 덤불 · 나무
+    const pick = ['#ff8fb1', '#ffd45e', '#ffffff', '#b99cff'];
+    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (grid[y][x]) {
+      const X = x * tile, Y = y * tile, border = x === 0 || y === 0 || x === G-1 || y === G-1;
+      g.fillStyle = 'rgba(0,0,0,.16)'; rr(g, X, Y + tile * .1, tile, tile, tile * .35); g.fill();
+      g.fillStyle = border ? '#2f7a3f' : '#3f8f4a'; rr(g, X - tile * .03, Y - tile * .03, tile * 1.06, tile * 1.06, tile * .35); g.fill();
+      g.fillStyle = border ? '#3c9150' : '#58ad5b'; g.beginPath(); g.arc(X + tile * .38, Y + tile * .36, tile * .3, 0, 7); g.fill();
+      g.fillStyle = '#6fc36a'; g.beginPath(); g.arc(X + tile * .32, Y + tile * .3, tile * .13, 0, 7); g.fill();
+      if (r() < .3) { // 꽃
+        g.fillStyle = pick[r() * 4 | 0]; const fx = X + tile * (.25 + r() * .5), fy = Y + tile * (.25 + r() * .5);
+        for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(fx + Math.cos(k * 1.26) * tile * .09, fy + Math.sin(k * 1.26) * tile * .09, tile * .06, 0, 7); g.fill(); }
+        g.fillStyle = '#f5a623'; g.beginPath(); g.arc(fx, fy, tile * .05, 0, 7); g.fill();
+      } else if (r() < .06 && !border) { // 버섯
+        const mx = X + tile * .55, my = Y + tile * .6;
+        g.fillStyle = '#fff'; g.fillRect(mx - tile * .04, my, tile * .08, tile * .16);
+        g.fillStyle = '#e8503a'; g.beginPath(); g.ellipse(mx, my, tile * .15, tile * .11, 0, Math.PI, 0); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(mx - tile * .05, my - tile * .05, tile * .025, 0, 7); g.fill();
+      }
+    }
+    // 가장자리 나무 몇 그루
+    for (let x = 0; x < G; x += 3) tree(g, x * tile + tile / 2, tile * .35, tile * .8, r);
+    // 출발 표지
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(1.5 * tile, 1.5 * tile, tile * .46, tile * .46, 0, 0, 7); g.fill();
+    g.strokeStyle = '#7bb8e8'; g.lineWidth = tile * .06; g.setLineDash([tile * .1, tile * .08]); g.stroke(); g.setLineDash([]);
+  }
+  function tree(g, x, y, s, r) {
+    g.fillStyle = '#6b4429'; g.fillRect(x - s * .1, y, s * .2, s * .5);
+    g.fillStyle = '#2f7a3f'; g.beginPath(); g.arc(x, y - s * .05, s * .45, 0, 7); g.fill();
+    g.fillStyle = '#4aa04f'; g.beginPath(); g.arc(x - s * .12, y - s * .15, s * .28, 0, 7); g.fill();
+  }
+  function rr(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
+  // ---------- 푸린 ----------
+  function purin(g, cx, cy, s, face, t, moving) {
+    g.save(); g.translate(cx, cy); g.scale(face * .92, .92);
+    const bob = moving ? -Math.abs(Math.sin(t * .02)) * s * .08 : Math.sin(t * .004) * s * .012;
+    const ol = '#c9bba5', lw = Math.max(1.2, s * .045);
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, s * .4, s * .3, s * .075, 0, 0, 7); g.fill();
+    g.translate(0, bob); g.lineWidth = lw; g.strokeStyle = ol; g.fillStyle = '#fff';
+    const E = (x, y, rx, ry, rot = 0, fill = '#fff') => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); g.stroke(); };
+    const sw = moving ? Math.sin(t * .03) * s * .04 : 0;
+    E(-s * .13, s * .38 + sw, s * .1, s * .06); E(s * .13, s * .38 - sw, s * .1, s * .06); // 발
+    E(-s * .27, s * .22, s * .07, s * .1, .6); // 꼬리쪽
+    E(0, s * .2, s * .25, s * .2); // 몸
+    E(s * .24, s * .16, s * .06, s * .09, -.4); E(-s * .24, s * .16, s * .06, s * .09, .4); // 팔
+    E(-s * .3, -s * .1 + sw * .5, s * .1, s * .2, .35, '#f7f0e1'); E(s * .3, -s * .1 - sw * .5, s * .1, s * .2, -.35, '#f7f0e1'); // 늘어진 귀
+    E(0, -s * .07, s * .3, s * .26); // 머리
+    g.fillStyle = '#8a5a3b'; g.strokeStyle = '#5e3a24'; // 베레모
+    g.beginPath(); g.ellipse(-s * .02, -s * .29, s * .24, s * .1, -.08, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.arc(-s * .02, -s * .39, s * .035, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#2b1d16'; // 눈, 코
+    g.beginPath(); g.arc(-s * .1, -s * .06, s * .035, 0, 7); g.arc(s * .1, -s * .06, s * .035, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(0, -s * .01, s * .045, s * .03, 0, 0, 7); g.fill();
+    g.strokeStyle = '#2b1d16'; g.lineWidth = Math.max(1, s * .02); g.beginPath();
+    g.moveTo(-s * .06, s * .03); g.quadraticCurveTo(-s * .03, s * .07, 0, s * .03); g.quadraticCurveTo(s * .03, s * .07, s * .06, s * .03); g.stroke();
+    g.fillStyle = 'rgba(255,130,150,.45)'; g.beginPath(); g.ellipse(-s * .19, s * .01, s * .045, s * .03, 0, 0, 7); g.ellipse(s * .19, s * .01, s * .045, s * .03, 0, 0, 7); g.fill();
+    g.restore();
+  }
+
+  function door(g, X, Y, t) {
+    const s = tile, pulse = (Math.sin(t * .004) + 1) / 2;
+    const gl = g.createRadialGradient(X + s / 2, Y + s / 2, 0, X + s / 2, Y + s / 2, s * .95);
+    gl.addColorStop(0, `rgba(255,236,130,${.55 + pulse * .3})`); gl.addColorStop(1, 'rgba(255,236,130,0)');
+    g.fillStyle = gl; g.fillRect(X - s / 2, Y - s / 2, s * 2, s * 2);
+    g.fillStyle = '#6b4429'; rr(g, X + s * .12, Y + s * .05, s * .76, s * .9, s * .35); g.fill();
+    g.fillStyle = '#ffe27a'; rr(g, X + s * .22, Y + s * .17, s * .56, s * .76, s * .28); g.fill();
+    g.fillStyle = '#e29a4a'; g.beginPath(); g.arc(X + s * .66, Y + s * .58, s * .04, 0, 7); g.fill();
+    g.fillStyle = '#e8503a'; g.beginPath(); g.moveTo(X + s * .5, Y - s * .25); g.lineTo(X + s * .5, Y + s * .1);
+    g.strokeStyle = '#6b4429'; g.lineWidth = s * .05; g.stroke();
+    g.beginPath(); g.moveTo(X + s * .5, Y - s * .25); g.lineTo(X + s * .85, Y - s * .12); g.lineTo(X + s * .5, Y); g.fill();
+  }
+
+  // ---------- game ----------
+  function newMaze() {
+    gen(Math.min(5 + level, 17)); fit();
+    p = {x: 1, y: 1}; anim = null; held = []; moves = 0; won = false; dir = 1;
+    levelStart = performance.now(); levelTime = 0; hud();
+  }
+  function hud() { $('lv').textContent = level; $('mv').textContent = moves; $('tm').textContent = ((playing ? performance.now() - levelStart : levelTime) / 1000).toFixed(1); }
+
+  function tryMove(dx, dy) {
+    if (!playing || anim || won) return;
+    if (dx) dir = dx;
+    const nx = p.x + dx, ny = p.y + dy;
+    if (grid[ny]?.[nx] !== 0) return;
+    anim = {fx: p.x, fy: p.y, tx: nx, ty: ny, t0: performance.now()};
+  }
+
+  function step(now) {
+    if (anim) {
+      const k = Math.min(1, (now - anim.t0) / 120);
+      p.x = anim.fx + (anim.tx - anim.fx) * k; p.y = anim.fy + (anim.ty - anim.fy) * k;
+      if (k >= 1) {
+        p.x = anim.tx; p.y = anim.ty; anim = null; moves++;
+        if (p.x === G - 2 && p.y === G - 2) return win();
+      }
+    }
+    if (!anim && held.length) { const d = held[held.length - 1]; tryMove(d[0], d[1]); }
+    if (playing) { levelTime = now - levelStart; hud(); }
+    draw(now); requestAnimationFrame(step);
+  }
+
+  function draw(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size); ctx.drawImage(bg, 0, 0, size, size);
+    door(ctx, (G - 2) * tile, (G - 2) * tile, now);
+    for (let i = 0; i < 5; i++) { // 나비
+      const a = now * .0006 + i * 1.7, bx = (Math.sin(a * .7 + i) * .5 + .5) * size, by = (Math.cos(a * .5 + i * 2) * .5 + .5) * size;
+      ctx.fillStyle = ['#ff9ec7', '#ffd45e', '#b99cff', '#9ee6ff', '#ffb27a'][i];
+      const f = Math.abs(Math.sin(now * .015 + i)) * tile * .13 + 1;
+      ctx.beginPath(); ctx.ellipse(bx - f, by, f, tile * .1, 0, 0, 7); ctx.ellipse(bx + f, by, f, tile * .1, 0, 0, 7); ctx.fill();
+    }
+    purin(ctx, (p.x + .5) * tile, (p.y + .5) * tile, tile * 1.0, dir, now, !!anim);
+  }
+
+  function win() {
+    won = true; playing = false; held = []; levelTime = performance.now() - levelStart; runTime += levelTime; hud();
+    $('wintxt').textContent = `${level}단계 · ${(levelTime / 1000).toFixed(1)}초 · ${moves}걸음 (누적 ${(runTime / 1000).toFixed(1)}초)`;
+    $('savemsg').textContent = ''; $('save').disabled = false;
+    $('nick').value = localStorage.getItem('purin-nick') || '';
+    $('win').classList.add('show'); draw(performance.now()); requestAnimationFrame(step);
+  }
+
+  // ---------- input ----------
+  const KEYS = {ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const d = KEYS[e.key]; if (!d) return; e.preventDefault();
+    held = held.filter(h => h !== d); held.push(d);
+  });
+  addEventListener('keyup', e => { const d = KEYS[e.key]; if (d) held = held.filter(h => h !== d); });
+  document.querySelectorAll('.dpad button').forEach(b => {
+    const d = b.dataset.d.split(',').map(Number);
+    const on = e => { e.preventDefault(); held = [d]; }, off = e => { e.preventDefault(); held = []; };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+  });
+  let sw = null;
+  cv.addEventListener('pointerdown', e => { sw = {x: e.clientX, y: e.clientY}; });
+  cv.addEventListener('pointermove', e => {
+    if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (Math.hypot(dx, dy) < 18) return;
+    held = [Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]]; sw = {x: e.clientX, y: e.clientY};
+    clearTimeout(cv._t); cv._t = setTimeout(() => held = [], 160);
+  });
+  addEventListener('pointerup', () => { sw = null; held = []; });
+  addEventListener('resize', () => { if (grid) fit(); });
+
+  // ---------- buttons ----------
+  function begin() { $('start').classList.remove('show'); level = 1; runTime = 0; newMaze(); playing = true; levelStart = performance.now(); }
+  $('go').onclick = begin;
+  $('regen').onclick = () => { if (!$('start').classList.contains('show')) { newMaze(); playing = true; levelStart = performance.now(); $('win').classList.remove('show'); } };
+  $('next').onclick = () => { $('win').classList.remove('show'); level++; newMaze(); playing = true; levelStart = performance.now(); };
+  $('save').onclick = async () => {
+    const name = ($('nick').value.trim() || '익명 푸린').slice(0, 12); localStorage.setItem('purin-nick', name);
+    $('save').disabled = true; $('savemsg').textContent = '저장 중…';
+    const ok = await saveScore({name, level, seconds: +(runTime / 1000).toFixed(1), moves});
+    $('savemsg').textContent = ok ? '저장 완료! 🏆' : '저장 실패 (기기에만 저장됨)';
+  };
+  const openBoard = async () => {
+    $('board').classList.add('show'); $('rank').innerHTML = '<li>불러오는 중…</li>';
+    const {rows, remote} = await loadScores();
+    $('src').textContent = remote ? '온라인 순위 (Supabase)' : '이 기기의 순위';
+    const ol = $('rank'); ol.innerHTML = '';
+    if (!rows.length) ol.innerHTML = '<li>아직 기록이 없어요</li>';
+    rows.forEach((r, i) => {
+      const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+      a.textContent = `${i + 1}. ${r.name}`; b.textContent = `${r.level}단계 · ${r.seconds}초`; li.append(a, b); ol.append(li);
+    });
+  };
+  $('rk').onclick = $('rk0').onclick = openBoard;
+  $('closeb').onclick = () => $('board').classList.remove('show');
+
+  // ---------- scores (Supabase 또는 localStorage) ----------
+  const CFG = window.PURIN_CONFIG || {};
+  const remoteOn = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+  const H = remoteOn ? {apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json'} : {};
+  const local = () => JSON.parse(localStorage.getItem('purin-scores') || '[]');
+  const sortS = a => a.sort((x, y) => y.level - x.level || x.seconds - y.seconds).slice(0, 10);
+  async function saveScore(s) {
+    localStorage.setItem('purin-scores', JSON.stringify(sortS([...local(), s])));
+    if (!remoteOn) return true;
+    try { return (await fetch(CFG.SUPABASE_URL + '/rest/v1/scores', {method: 'POST', headers: {...H, Prefer: 'return=minimal'}, body: JSON.stringify(s)})).ok; }
+    catch { return false; }
+  }
+  async function loadScores() {
+    if (remoteOn) try {
+      const r = await fetch(CFG.SUPABASE_URL + '/rest/v1/scores?select=name,level,seconds&order=level.desc,seconds.asc&limit=10', {headers: H});
+      if (r.ok) return {rows: await r.json(), remote: true};
+    } catch {}
+    return {rows: sortS(local()), remote: false};
+  }
+
+  // 시작 화면 배경용 미로
+  gen(6); fit(); p = {x: 1, y: 1}; requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>
