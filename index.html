@@ -41,7 +41,7 @@
 <body>
   <h1>🌿 알로의 숲속 미로</h1>
   <div class="hud">
-    <div class="chip">단계 <span id="lv">1</span></div>
+    <div class="chip">단계 <span id="lv">1</span>/10</div>
     <div class="chip">⏱ <span id="tm">0.0</span>초</div>
     <div class="chip">👣 <span id="mv">0</span>걸음</div>
   </div>
@@ -80,7 +80,7 @@
     <button class="alt" id="regen">🔄 새 미로</button>
     <button id="rk">🏆 순위</button>
   </div>
-  <div class="hint">단계가 올라갈수록 미로가 커져요</div>
+  <div class="hint">총 10단계 · 단계가 올라갈수록 미로가 커져요</div>
 
 <script src="config.js"></script>
 <script>
@@ -231,7 +231,7 @@
 
   // ---------- game ----------
   function newMaze() {
-    gen(Math.min(5 + level, 17)); fit();
+    gen(5 + level); fit();
     p = {x: 1, y: 1}; anim = null; held = []; moves = 0; won = false; dir = 1;
     levelStart = performance.now(); levelTime = 0; hud();
   }
@@ -276,6 +276,7 @@
     won = true; playing = false; held = []; levelTime = performance.now() - levelStart; runTime += levelTime; hud();
     $('wintxt').textContent = `${level}단계 · ${(levelTime / 1000).toFixed(1)}초 · ${moves}걸음 (누적 ${(runTime / 1000).toFixed(1)}초)`;
     $('savemsg').textContent = ''; $('save').disabled = false;
+    const last = level >= 10; $('next').textContent = last ? '처음부터 다시 ↺' : '다음 단계 ▶'; document.querySelector('#win h2').textContent = last ? '🏆 10단계 모두 클리어!' : '🎉 탈출 성공!';
     $('nick').value = localStorage.getItem('alloro-nick') || '';
     $('win').classList.add('show'); draw(performance.now()); requestAnimationFrame(step);
   }
@@ -308,7 +309,7 @@
   function begin() { $('start').classList.remove('show'); level = 1; runTime = 0; newMaze(); playing = true; levelStart = performance.now(); }
   $('go').onclick = begin;
   $('regen').onclick = () => { if (!$('start').classList.contains('show')) { newMaze(); playing = true; levelStart = performance.now(); $('win').classList.remove('show'); } };
-  $('next').onclick = () => { $('win').classList.remove('show'); level++; newMaze(); playing = true; levelStart = performance.now(); };
+  $('next').onclick = () => { $('win').classList.remove('show'); if (level >= 10) { level = 1; runTime = 0; } else level++; newMaze(); playing = true; levelStart = performance.now(); };
   $('save').onclick = async () => {
     const name = ($('nick').value.trim() || '익명 알로').slice(0, 12); localStorage.setItem('alloro-nick', name);
     $('save').disabled = true; $('savemsg').textContent = '저장 중…';
