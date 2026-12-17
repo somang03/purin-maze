@@ -42,7 +42,7 @@
   <h1>🌿 알로의 숲속 미로</h1>
   <div class="hud">
     <div class="chip">단계 <span id="lv">1</span>/20</div>
-    <div class="chip">⏱ <span id="tm">0.0</span>초</div>
+    <div class="chip">⏱ <span id="tm">00:00.00</span></div>
     <div class="chip">👣 <span id="mv">0</span>걸음</div>
   </div>
   <div class="wrap" id="wrap">
@@ -234,7 +234,8 @@
     p = {x: 1, y: 1}; anim = null; held = []; moves = 0; won = false; dir = 1;
     levelStart = performance.now(); levelTime = 0; hud();
   }
-  function hud() { $('lv').textContent = level; $('mv').textContent = moves; $('tm').textContent = ((playing ? performance.now() - levelStart : levelTime) / 1000).toFixed(1); }
+  function fmt(ms) { const c = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000) % 60, m = Math.floor(ms / 60000); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(c).padStart(2, '0'); }
+  function hud() { $('lv').textContent = level; $('mv').textContent = moves; $('tm').textContent = fmt(playing ? runTime + performance.now() - levelStart : runTime); }
 
   function tryMove(dx, dy) {
     if (!playing || anim || won) return;
@@ -273,7 +274,7 @@
 
   function win() {
     won = true; playing = false; held = []; levelTime = performance.now() - levelStart; runTime += levelTime; hud();
-    $('wintxt').textContent = `${level}단계 · ${(levelTime / 1000).toFixed(1)}초 · ${moves}걸음 (누적 ${(runTime / 1000).toFixed(1)}초)`;
+    $('wintxt').textContent = `${level}단계 구간 ${fmt(levelTime)} · ${moves}걸음 · 총 ${fmt(runTime)}`;
     $('savemsg').textContent = ''; $('save').disabled = false;
     const last = level >= MAX; $('next').textContent = last ? '처음부터 다시 ↺' : '다음 단계 ▶'; document.querySelector('#win h2').textContent = last ? `🏆 ${MAX}단계 모두 클리어!` : '🎉 탈출 성공!';
     $('nick').value = localStorage.getItem('alloro-nick') || '';
@@ -307,7 +308,7 @@
   // ---------- buttons ----------
   function begin() { $('start').classList.remove('show'); level = 1; runTime = 0; newMaze(); playing = true; levelStart = performance.now(); }
   $('go').onclick = begin;
-  $('regen').onclick = () => { if (!$('start').classList.contains('show')) { newMaze(); playing = true; levelStart = performance.now(); $('win').classList.remove('show'); } };
+  $('regen').onclick = () => { if (!$('start').classList.contains('show')) { if (playing) runTime += performance.now() - levelStart; newMaze(); playing = true; levelStart = performance.now(); $('win').classList.remove('show'); } };
   $('next').onclick = () => { $('win').classList.remove('show'); if (level >= MAX) { level = 1; runTime = 0; } else level++; newMaze(); playing = true; levelStart = performance.now(); };
   $('save').onclick = async () => {
     const name = ($('nick').value.trim() || '익명 알로').slice(0, 12); localStorage.setItem('alloro-nick', name);
