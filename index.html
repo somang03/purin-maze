@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>알로로</title>
+<title>알로의 숲속 미로</title>
 <style>
   :root{--leaf:#3f8f4a;--leaf-d:#2c6e38;--cream:#fff8e6;--wood:#8a5a3b;--ink:#35402f}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -39,7 +39,7 @@
 </style>
 </head>
 <body>
-  <h1>🌿 알로로</h1>
+  <h1>🌿 알로의 숲속 미로</h1>
   <div class="hud">
     <div class="chip">단계 <span id="lv">1</span></div>
     <div class="chip">⏱ <span id="tm">0.0</span>초</div>
@@ -49,7 +49,7 @@
     <canvas id="c"></canvas>
     <div class="overlay show" id="start">
       <div class="panel">
-        <h2>알로로를 출구로!</h2>
+        <h2>알로를 출구로!</h2>
         <p>방향키 / WASD / 화면 스와이프로 움직여요.<br>덤불을 지나 🚪 나무 문까지 가면 클리어!</p>
         <div class="row"><button id="go">시작하기</button><button class="alt" id="rk0">🏆 순위</button></div>
       </div>
@@ -310,7 +310,7 @@
   $('regen').onclick = () => { if (!$('start').classList.contains('show')) { newMaze(); playing = true; levelStart = performance.now(); $('win').classList.remove('show'); } };
   $('next').onclick = () => { $('win').classList.remove('show'); level++; newMaze(); playing = true; levelStart = performance.now(); };
   $('save').onclick = async () => {
-    const name = ($('nick').value.trim() || '익명 알로로').slice(0, 12); localStorage.setItem('alloro-nick', name);
+    const name = ($('nick').value.trim() || '익명 알로').slice(0, 12); localStorage.setItem('alloro-nick', name);
     $('save').disabled = true; $('savemsg').textContent = '저장 중…';
     const ok = await saveScore({name, level, seconds: +(runTime / 1000).toFixed(1), moves});
     $('savemsg').textContent = ok ? '저장 완료! 🏆' : '저장 실패 (기기에만 저장됨)';
