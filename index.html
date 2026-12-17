@@ -177,30 +177,37 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
-  // ---------- 푸린 ----------
+  // ---------- 스피츠 ----------
   function purin(g, cx, cy, s, face, t, moving) {
     g.save(); g.translate(cx, cy); g.scale(face * .92, .92);
     const bob = moving ? -Math.abs(Math.sin(t * .02)) * s * .08 : Math.sin(t * .004) * s * .012;
-    const ol = '#c9bba5', lw = Math.max(1.2, s * .045);
-    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, s * .4, s * .3, s * .075, 0, 0, 7); g.fill();
-    g.translate(0, bob); g.lineWidth = lw; g.strokeStyle = ol; g.fillStyle = '#fff';
-    const E = (x, y, rx, ry, rot = 0, fill = '#fff') => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); g.stroke(); };
+    const ol = "#c9bba5", lw = Math.max(1.2, s * .04);
+    g.fillStyle = "rgba(0,0,0,.22)"; g.beginPath(); g.ellipse(0, s * .4, s * .3, s * .075, 0, 0, 7); g.fill();
+    g.translate(0, bob); g.lineWidth = lw; g.strokeStyle = ol; g.fillStyle = "#fff";
+    const E = (x, y, rx, ry, rot = 0, fill = "#fff") => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); g.stroke(); };
+    const fluff = (x, y, r, n, fill = "#fff") => { // 복슬복슬한 털 덩어리
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283; E(x + Math.cos(a) * r, y + Math.sin(a) * r * .85, r * .5, r * .5, 0, fill); }
+      E(x, y, r, r * .85, 0, fill);
+    };
     const sw = moving ? Math.sin(t * .03) * s * .04 : 0;
+    fluff(-s * .3, s * .02 + sw * .3, s * .12, 7); // 말아 올린 복슬 꼬리
     E(-s * .13, s * .38 + sw, s * .1, s * .06); E(s * .13, s * .38 - sw, s * .1, s * .06); // 발
-    E(-s * .27, s * .22, s * .07, s * .1, .6); // 꼬리쪽
     E(0, s * .2, s * .25, s * .2); // 몸
-    E(s * .24, s * .16, s * .06, s * .09, -.4); E(-s * .24, s * .16, s * .06, s * .09, .4); // 팔
-    E(-s * .3, -s * .1 + sw * .5, s * .1, s * .2, .35, '#f7f0e1'); E(s * .3, -s * .1 - sw * .5, s * .1, s * .2, -.35, '#f7f0e1'); // 늘어진 귀
-    E(0, -s * .07, s * .3, s * .26); // 머리
-    g.fillStyle = '#8a5a3b'; g.strokeStyle = '#5e3a24'; // 베레모
-    g.beginPath(); g.ellipse(-s * .02, -s * .29, s * .24, s * .1, -.08, 0, 7); g.fill(); g.stroke();
-    g.beginPath(); g.arc(-s * .02, -s * .39, s * .035, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#2b1d16'; // 눈, 코
-    g.beginPath(); g.arc(-s * .1, -s * .06, s * .035, 0, 7); g.arc(s * .1, -s * .06, s * .035, 0, 7); g.fill();
-    g.beginPath(); g.ellipse(0, -s * .01, s * .045, s * .03, 0, 0, 7); g.fill();
-    g.strokeStyle = '#2b1d16'; g.lineWidth = Math.max(1, s * .02); g.beginPath();
-    g.moveTo(-s * .06, s * .03); g.quadraticCurveTo(-s * .03, s * .07, 0, s * .03); g.quadraticCurveTo(s * .03, s * .07, s * .06, s * .03); g.stroke();
-    g.fillStyle = 'rgba(255,130,150,.45)'; g.beginPath(); g.ellipse(-s * .19, s * .01, s * .045, s * .03, 0, 0, 7); g.ellipse(s * .19, s * .01, s * .045, s * .03, 0, 0, 7); g.fill();
+    // 뾰족 귀
+    for (const sx of [-1, 1]) {
+      g.fillStyle = "#fff"; g.beginPath(); g.moveTo(sx * s * .1, -s * .22); g.lineTo(sx * s * .2, -s * .5); g.lineTo(sx * s * .3, -s * .16); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#ffc9d3"; g.beginPath(); g.moveTo(sx * s * .15, -s * .22); g.lineTo(sx * s * .2, -s * .4); g.lineTo(sx * s * .25, -s * .2); g.closePath(); g.fill();
+    }
+    fluff(0, s * .1, s * .18, 8); // 목 주변 갈기
+    fluff(0, -s * .08, s * .25, 10); // 머리 + 볼 털
+    E(0, s * .0, s * .11, s * .085); // 주둥이
+    g.fillStyle = "#2b1d16";
+    g.beginPath(); g.arc(-s * .11, -s * .1, s * .035, 0, 7); g.arc(s * .11, -s * .1, s * .035, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(-s * .1, -s * .11, s * .012, 0, 7); g.arc(s * .12, -s * .11, s * .012, 0, 7); g.fill();
+    g.fillStyle = "#2b1d16"; g.beginPath(); g.ellipse(0, -s * .03, s * .04, s * .028, 0, 0, 7); g.fill();
+    g.strokeStyle = "#2b1d16"; g.lineWidth = Math.max(1, s * .02); g.beginPath();
+    g.moveTo(-s * .05, s * .02); g.quadraticCurveTo(-s * .025, s * .06, 0, s * .02); g.quadraticCurveTo(s * .025, s * .06, s * .05, s * .02); g.stroke();
+    g.fillStyle = "rgba(255,130,150,.45)"; g.beginPath(); g.ellipse(-s * .2, -s * .03, s * .04, s * .028, 0, 0, 7); g.ellipse(s * .2, -s * .03, s * .04, s * .028, 0, 0, 7); g.fill();
     g.restore();
   }
 
