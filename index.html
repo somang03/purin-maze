@@ -177,42 +177,39 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
-  // ---------- 재패니즈 스피츠 (옆모습, 오른쪽을 봄) ----------
+  // ---------- 비숑 프리제 (정면, 솜사탕 같은 곱슬털) ----------
   function purin(g, cx, cy, s, face, t, moving) {
-    g.save(); g.translate(cx, cy); g.scale(face * .95, .95);
+    g.save(); g.translate(cx, cy); g.scale(.95, .95);
     const bob = moving ? -Math.abs(Math.sin(t * .02)) * s * .07 : Math.sin(t * .004) * s * .012;
-    const ol = "#cfc3b0", lw = Math.max(1.2, s * .035);
-    g.fillStyle = "rgba(0,0,0,.22)"; g.beginPath(); g.ellipse(0, s * .43, s * .34, s * .07, 0, 0, 7); g.fill();
-    g.translate(0, bob); g.lineWidth = lw; g.strokeStyle = ol;
+    const ol = "#d3c8b6", lw = Math.max(1.2, s * .035);
+    g.fillStyle = "rgba(0,0,0,.22)"; g.beginPath(); g.ellipse(0, s * .43, s * .3, s * .07, 0, 0, 7); g.fill();
+    g.translate(0, bob); g.rotate(moving ? face * .05 : 0); g.lineWidth = lw; g.strokeStyle = ol;
     const E = (x, y, rx, ry, rot = 0, fill = "#fff") => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); g.stroke(); };
-    const fluff = (x, y, r, n) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283; E(x + Math.cos(a) * r, y + Math.sin(a) * r * .9, r * .5, r * .5); } E(x, y, r, r * .9); };
-    const sw = moving ? Math.sin(t * .03) * s * .06 : 0;
-    // 뒷다리(멀리) · 앞다리(멀리)
-    E(-s * .16 - sw, s * .36, s * .045, s * .1, 0, "#f3ede2"); E(s * .17 + sw, s * .36, s * .045, s * .1, 0, "#f3ede2");
-    // 꼬리: 등 위로 말아 올린 풍성한 깃털 꼬리
-    const tw = Math.sin(t * .006) * s * .01;
-    fluff(-s * .33, -s * .08 + tw, s * .15, 8); E(-s * .3, -s * .18 + tw, s * .1, s * .09);
-    // 몸통
-    E(-s * .02, s * .17, s * .32, s * .2);
-    // 가까운 쪽 다리
-    E(-s * .2 + sw, s * .37, s * .055, s * .1); E(-s * .2 + sw, s * .45, s * .07, s * .04);
-    E(s * .2 - sw, s * .37, s * .055, s * .1); E(s * .2 - sw, s * .45, s * .07, s * .04);
-    // 가슴 털
-    fluff(s * .2, s * .16, s * .12, 7);
-    // 귀 (뾰족, 안쪽 분홍)
-    for (const [bx, tx] of [[s * .1, s * .15], [s * .22, s * .29]]) {
-      g.fillStyle = "#fff"; g.beginPath(); g.moveTo(bx - s * .04, -s * .24); g.lineTo(tx, -s * .47); g.lineTo(bx + s * .1, -s * .24); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = "#ffc9d3"; g.beginPath(); g.moveTo(bx, -s * .26); g.lineTo(tx, -s * .41); g.lineTo(bx + s * .06, -s * .26); g.closePath(); g.fill();
-    }
-    // 머리 + 볼 털
-    fluff(s * .22, -s * .12, s * .19, 8);
-    E(s * .37, -s * .07, s * .11, s * .07); // 주둥이
-    g.fillStyle = "#1f1712"; g.beginPath(); g.ellipse(s * .47, -s * .09, s * .03, s * .024, 0, 0, 7); g.fill(); // 코
-    g.beginPath(); g.arc(s * .29, -s * .17, s * .035, 0, 7); g.fill(); // 눈
-    g.fillStyle = "#fff"; g.beginPath(); g.arc(s * .3, -s * .18, s * .012, 0, 7); g.fill();
-    g.strokeStyle = "#1f1712"; g.lineWidth = Math.max(1, s * .018); g.beginPath();
-    g.moveTo(s * .46, -s * .05); g.quadraticCurveTo(s * .4, -s * .02, s * .34, -s * .05); g.stroke(); // 입
-    g.fillStyle = "rgba(255,130,150,.4)"; g.beginPath(); g.ellipse(s * .25, -s * .08, s * .035, s * .025, 0, 0, 7); g.fill();
+    const fluff = (x, y, r, n, bump = .42) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .3; E(x + Math.cos(a) * r, y + Math.sin(a) * r * .92, r * bump, r * bump); } E(x, y, r * .98, r * .9); };
+    const sw = moving ? Math.sin(t * .03) * s * .04 : 0;
+    // 발 · 앞다리
+    fluff(-s * .13, s * .38 + sw, s * .075, 6); fluff(s * .13, s * .38 - sw, s * .075, 6);
+    E(-s * .12, s * .3, s * .08, s * .11); E(s * .12, s * .3, s * .08, s * .11);
+    // 몸통 (솜털)
+    fluff(0, s * .17, s * .22, 10);
+    // 머리: 동그란 솜뭉치
+    fluff(0, -s * .1, s * .27, 13, .36);
+    E(-s * .24, s * .0, s * .1, s * .12, .3); E(s * .24, s * .0, s * .1, s * .12, -.3); // 늘어진 귀털/볼
+    E(0, -s * .13, s * .27, s * .24);
+    // 눈 (동그랗고 반짝)
+    g.fillStyle = "#1f1712";
+    g.beginPath(); g.arc(-s * .1, -s * .1, s * .045, 0, 7); g.arc(s * .1, -s * .1, s * .045, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(-s * .09, -s * .115, s * .016, 0, 7); g.arc(s * .11, -s * .115, s * .016, 0, 7); g.fill();
+    // 코
+    g.fillStyle = "#1f1712"; g.beginPath(); g.ellipse(0, -s * .03, s * .05, s * .036, 0, 0, 7); g.fill();
+    g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.ellipse(-s * .015, -s * .04, s * .014, s * .008, 0, 0, 7); g.fill();
+    // 입 + 혀 내밀기
+    const tg = moving ? Math.abs(Math.sin(t * .02)) * s * .02 : 0;
+    g.strokeStyle = "#1f1712"; g.lineWidth = Math.max(1, s * .02); g.beginPath();
+    g.moveTo(0, s * .005); g.lineTo(0, s * .03); g.moveTo(-s * .07, s * .02); g.quadraticCurveTo(-s * .035, s * .07, 0, s * .03); g.quadraticCurveTo(s * .035, s * .07, s * .07, s * .02); g.stroke();
+    g.fillStyle = "#ff8fa3"; g.strokeStyle = "#d86a82"; g.lineWidth = Math.max(1, s * .015);
+    g.beginPath(); g.ellipse(0, s * .075 + tg, s * .035, s * .05, 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "rgba(255,130,150,.35)"; g.beginPath(); g.ellipse(-s * .18, -s * .03, s * .04, s * .028, 0, 0, 7); g.ellipse(s * .18, -s * .03, s * .04, s * .028, 0, 0, 7); g.fill();
     g.restore();
   }
 
