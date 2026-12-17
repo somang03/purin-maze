@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>알로의 숲속 미로</title>
+<title>의 숲속 미로</title>
 <style>
   :root{--leaf:#3f8f4a;--leaf-d:#2c6e38;--cream:#fff8e6;--wood:#8a5a3b;--ink:#35402f}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -39,7 +39,7 @@
 </style>
 </head>
 <body>
-  <h1>🌿 알로의 숲속 미로</h1>
+  <h1>🌿 <span id="nm"></span>의 숲속 미로</h1>
   <div class="hud">
     <div class="chip">단계 <span id="lv">1</span>/20</div>
     <div class="chip">⏱ <span id="tm">00:00.00</span></div>
@@ -49,8 +49,10 @@
     <canvas id="c"></canvas>
     <div class="overlay show" id="start">
       <div class="panel">
-        <h2>알로를 출구로!</h2>
-        <p>방향키 / WASD / 화면 스와이프로 움직여요.<br>덤불을 지나 🚪 나무 문까지 가면 클리어!</p>
+        <h2>출구를 찾아라!</h2>
+        <p>방향키 / WASD / 스와이프로 움직여요.<br>🚪 나무 문까지 가면 클리어! 기록은 자동 저장돼요.</p>
+        <input id="nick0" maxlength="12" placeholder="닉네임을 입력하세요 (최대 12자)" autocomplete="off">
+        <div class="hint" id="nickmsg" style="min-height:1.2em"></div>
         <div class="row"><button id="go">시작하기</button><button class="alt" id="rk0">🏆 순위</button></div>
       </div>
     </div>
@@ -58,8 +60,7 @@
       <div class="panel">
         <h2>🎉 탈출 성공!</h2>
         <p id="wintxt"></p>
-        <input id="nick" maxlength="12" placeholder="이름 (최대 12자)">
-        <div class="row"><button id="save">기록 저장</button><button id="next">다음 단계 ▶</button></div>
+        <div class="row"><button id="next">다음 단계 ▶</button></div>
         <div id="savemsg" class="hint"></div>
       </div>
     </div>
@@ -87,7 +88,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const cv = $('c'), ctx = cv.getContext('2d');
-  const MAX = 20; let level = 1, G, grid, tile, size, bg, dpr = 1;
+  const MAX = 20; let nick = ''; let level = 1, G, grid, tile, size, bg, dpr = 1;
   let p, anim = null, dir = 1, held = [], moves = 0;
   let runStart = 0, runTime = 0, levelStart = 0, levelTime = 0, playing = false, won = false;
 
@@ -275,9 +276,9 @@
   function win() {
     won = true; playing = false; held = []; levelTime = performance.now() - levelStart; runTime += levelTime; hud();
     $('wintxt').textContent = `${level}단계 구간 ${fmt(levelTime)} · ${moves}걸음 · 총 ${fmt(runTime)}`;
-    $('savemsg').textContent = ''; $('save').disabled = false;
+    $('savemsg').textContent = '기록 저장 중…';
+    saveScore({name: nick, level, seconds: +(runTime / 1000).toFixed(1), moves}).then(ok => $('savemsg').textContent = ok ? '🏆 기록이 자동 저장됐어요' : '저장 실패 (이 기기에만 저장됨)');
     const last = level >= MAX; $('next').textContent = last ? '처음부터 다시 ↺' : '다음 단계 ▶'; document.querySelector('#win h2').textContent = last ? `🏆 ${MAX}단계 모두 클리어!` : '🎉 탈출 성공!';
-    $('nick').value = localStorage.getItem('alloro-nick') || '';
     $('win').classList.add('show'); draw(performance.now()); requestAnimationFrame(step);
   }
 
@@ -306,16 +307,18 @@
   addEventListener('resize', () => { if (grid) fit(); });
 
   // ---------- buttons ----------
-  function begin() { $('start').classList.remove('show'); level = 1; runTime = 0; newMaze(); playing = true; levelStart = performance.now(); }
+  function begin() {
+    const v = $('nick0').value.trim().slice(0, 12);
+    if (!v) { $('nickmsg').textContent = '닉네임을 먼저 입력해 주세요!'; $('nick0').focus(); return; }
+    nick = v; localStorage.setItem('alloro-nick', v); setName(v);
+    $('start').classList.remove('show'); level = 1; runTime = 0; newMaze(); playing = true; levelStart = performance.now(); }
+  const setName = v => { $('nm').textContent = v; document.title = v + '의 숲속 미로'; };
+  $('nick0').value = localStorage.getItem('alloro-nick') || ''; setName($('nick0').value.trim());
+  $('nick0').addEventListener('input', () => { $('nickmsg').textContent = ''; setName($('nick0').value.trim().slice(0, 12)); });
+  $('nick0').addEventListener('keydown', e => { if (e.key === 'Enter') begin(); });
   $('go').onclick = begin;
   $('regen').onclick = () => { if (!$('start').classList.contains('show')) { if (playing) runTime += performance.now() - levelStart; newMaze(); playing = true; levelStart = performance.now(); $('win').classList.remove('show'); } };
   $('next').onclick = () => { $('win').classList.remove('show'); if (level >= MAX) { level = 1; runTime = 0; } else level++; newMaze(); playing = true; levelStart = performance.now(); };
-  $('save').onclick = async () => {
-    const name = ($('nick').value.trim() || '익명 알로').slice(0, 12); localStorage.setItem('alloro-nick', name);
-    $('save').disabled = true; $('savemsg').textContent = '저장 중…';
-    const ok = await saveScore({name, level, seconds: +(runTime / 1000).toFixed(1), moves});
-    $('savemsg').textContent = ok ? '저장 완료! 🏆' : '저장 실패 (기기에만 저장됨)';
-  };
   const openBoard = async () => {
     $('board').classList.add('show'); $('rank').innerHTML = '<li>불러오는 중…</li>';
     const {rows, remote} = await loadScores();
@@ -335,19 +338,20 @@
   const remoteOn = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const H = remoteOn ? {apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json'} : {};
   const local = () => JSON.parse(localStorage.getItem('alloro-scores') || '[]');
-  const sortS = a => a.sort((x, y) => y.level - x.level || x.seconds - y.seconds).slice(0, 10);
+  const sortS = a => a.sort((x, y) => y.level - x.level || x.seconds - y.seconds);
+  const top = a => { const seen = new Set(); return sortS(a).filter(r => !seen.has(r.name) && seen.add(r.name)).slice(0, 10); };
   async function saveScore(s) {
-    localStorage.setItem('alloro-scores', JSON.stringify(sortS([...local(), s])));
+    localStorage.setItem('alloro-scores', JSON.stringify(sortS([...local(), s]).slice(0, 200)));
     if (!remoteOn) return true;
     try { return (await fetch(CFG.SUPABASE_URL + '/rest/v1/scores', {method: 'POST', headers: {...H, Prefer: 'return=minimal'}, body: JSON.stringify(s)})).ok; }
     catch { return false; }
   }
   async function loadScores() {
     if (remoteOn) try {
-      const r = await fetch(CFG.SUPABASE_URL + '/rest/v1/scores?select=name,level,seconds&order=level.desc,seconds.asc&limit=10', {headers: H});
-      if (r.ok) return {rows: await r.json(), remote: true};
+      const r = await fetch(CFG.SUPABASE_URL + '/rest/v1/scores?select=name,level,seconds&order=level.desc,seconds.asc&limit=200', {headers: H});
+      if (r.ok) return {rows: top(await r.json()), remote: true};
     } catch {}
-    return {rows: sortS(local()), remote: false};
+    return {rows: top(local()), remote: false};
   }
 
   // 시작 화면 배경용 미로
